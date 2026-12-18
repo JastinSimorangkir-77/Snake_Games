@@ -1,11 +1,13 @@
 <!DOCTYPE html>
 <html lang="id" data-theme="dark">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>PHYTON — Modern Arcade Snake</title>
   <link rel="stylesheet" href="style.css" />
 </head>
+
 <body>
   <main class="app-shell">
 
@@ -20,15 +22,8 @@
         <form id="usernameForm" novalidate>
           <div class="input-group">
             <label for="usernameInput" class="input-label">Username Player</label>
-            <input
-              id="usernameInput"
-              class="text-input"
-              type="text"
-              maxlength="18"
-              placeholder="Masukkan nama kamu..."
-              autocomplete="off"
-              required
-            />
+            <input id="usernameInput" class="text-input" type="text" maxlength="18" placeholder="Masukkan nama kamu..."
+              autocomplete="off" required />
             <div id="usernameError" class="input-error"></div>
           </div>
           <button type="submit" class="btn btn-primary">Simpan &amp; Masuk</button>
@@ -44,7 +39,7 @@
         <div class="brand-header">
           <div class="brand-badge">Arcade Edition</div>
           <h1 class="brand-title">PHYTON</h1>
-          <p class="brand-subtitle">Taklukkan 5 arena rintangan dengan makanan energi &amp; bintang emas.</p>
+          <p class="brand-subtitle">Taklukkan 50 level di 3 mode dengan makanan energi &amp; bintang emas.</p>
           <div class="greeting-pill">
             <span class="greeting-dot"></span>
             <span id="menuGreeting">Halo, Player!</span>
@@ -65,13 +60,13 @@
     <section id="screen-modes" class="screen" aria-label="Pilih Mode">
       <div class="card">
         <h2 class="section-title">Pilih Mode Bermain</h2>
-        <p class="section-desc">Setiap mode terdiri dari 5 level progresif. Makanan biasa +35 poin, Emas +70 poin.</p>
+        <p class="section-desc">Setiap mode terdiri dari 50 level progresif. Makanan biasa +35 poin, Emas +70 poin.</p>
 
         <div class="mode-grid">
           <button class="mode-card" data-mode="rendah" type="button">
             <div class="mode-info">
               <h3>Rendah <span class="mode-badge badge-rendah">Santai</span></h3>
-              <p>Kecepatan bersahabat &bull; Target Level 1–5: 140 – 1050</p>
+              <p id="info-rendah">Kecepatan bersahabat</p>
             </div>
             <div class="mode-hs" id="hs-rendah">HS: 0</div>
           </button>
@@ -79,7 +74,7 @@
           <button class="mode-card" data-mode="sedang" type="button">
             <div class="mode-info">
               <h3>Sedang <span class="mode-badge badge-sedang">Seimbang</span></h3>
-              <p>Ritme menantang &bull; Target Level 1–5: 175 – 1225</p>
+              <p id="info-sedang">Ritme menantang</p>
             </div>
             <div class="mode-hs" id="hs-sedang">HS: 0</div>
           </button>
@@ -87,7 +82,7 @@
           <button class="mode-card" data-mode="sulit" type="button">
             <div class="mode-info">
               <h3>Sulit <span class="mode-badge badge-sulit">Ekstrem</span></h3>
-              <p>Kecepatan tinggi &bull; Target Level 1–5: 210 – 1400</p>
+              <p id="info-sulit">Kecepatan tinggi</p>
             </div>
             <div class="mode-hs" id="hs-sulit">HS: 0</div>
           </button>
@@ -214,56 +209,29 @@
       <div class="game-layout">
         <!-- HUD -->
         <header class="hud-panel">
-          <div class="hud-top">
-            <div class="hud-player">
-              <span id="hudPlayerName">Player</span>
-              <span class="hud-chip" id="hudMode">Mode: Rendah</span>
-              <span class="hud-chip accent" id="hudThemeName">Level 1: Hutan Zamrud</span>
-            </div>
-            <div class="hud-actions">
-              <button id="btnPause" class="btn btn-secondary btn-sm" type="button">Pause</button>
-              <button id="btnQuitGame" class="btn btn-ghost btn-sm" type="button">Menu</button>
+          <div class="hud-item hud-player">
+            <span id="hudPlayerName">Player</span>
+            <span class="hud-chip" id="hudMode">Mode: Rendah</span>
+          </div>
+          <div class="hud-item"><span class="stat-label">Level</span><span id="hudLevel">Lv. 1/50</span></div>
+          <div class="hud-item hud-score">
+            <span class="stat-label">Skor / Target</span><span id="hudScoreTarget">0 / 105</span>
+            <div class="mini-bar">
+              <div id="hudLevelBar" class="bar-fill"></div>
             </div>
           </div>
-
-          <div class="hud-stats">
-            <div class="stat-box">
-              <span class="stat-label">Level</span>
-              <span class="stat-val" id="hudLevel">1 / 5</span>
-            </div>
-            <div class="stat-box">
-              <span class="stat-label">Skor / Target</span>
-              <span class="stat-val" id="hudScoreTarget">0 / 140</span>
-            </div>
-            <div class="stat-box">
-              <span class="stat-label">High Score</span>
-              <span class="stat-val" id="hudHighScore">0</span>
-            </div>
-            <div class="stat-box stat-gold">
-              <span class="stat-label">Makanan Emas</span>
-              <span class="stat-val" id="hudGoldTimer">Emas: 45d</span>
+          <div class="hud-item"><span class="stat-label">High Score</span><span id="hudHighScore">0</span></div>
+          <div class="hud-item">
+            <span id="hudFoodSec">Makanan: 5.0d</span>
+            <div class="mini-bar">
+              <div id="hudFoodBar" class="bar-fill food-timer"></div>
             </div>
           </div>
-
-          <div class="hud-bars">
-            <div class="bar-wrap">
-              <div class="bar-header">
-                <span>Progres Level</span>
-                <span id="hudProgressPct">0%</span>
-              </div>
-              <div class="bar-track">
-                <div id="hudLevelBar" class="bar-fill"></div>
-              </div>
-            </div>
-            <div class="bar-wrap">
-              <div class="bar-header">
-                <span>Waktu Makanan (5d)</span>
-                <span id="hudFoodSec">5.0d</span>
-              </div>
-              <div class="bar-track">
-                <div id="hudFoodBar" class="bar-fill food-timer"></div>
-              </div>
-            </div>
+          <div class="hud-item hud-gold"><span class="stat-label">Makanan Emas</span><span id="hudGoldTimer">Emas:
+              45d</span></div>
+          <div class="hud-actions">
+            <button id="btnPause" class="btn btn-secondary btn-sm btn-icon" type="button" aria-label="Pause">❚❚</button>
+            <button id="btnQuitGame" class="btn btn-ghost btn-sm btn-icon" type="button" aria-label="Menu">☰</button>
           </div>
         </header>
 
@@ -306,4 +274,5 @@
 
   <script src="script.js"></script>
 </body>
+
 </html>

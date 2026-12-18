@@ -69,13 +69,16 @@ html[data-theme="light"] {
 /* =========================================================
    2. RESET & BASE LAYOUT
    ========================================================= */
-*, *::before, *::after {
+*,
+*::before,
+*::after {
   box-sizing: border-box;
   margin: 0;
   padding: 0;
 }
 
-html, body {
+html,
+body {
   height: 100%;
   width: 100%;
   font-family: var(--font-sans);
@@ -128,6 +131,7 @@ body {
     opacity: 0;
     transform: translateY(14px) scale(0.982);
   }
+
   to {
     opacity: 1;
     transform: translateY(0) scale(1);
@@ -416,9 +420,20 @@ body {
   letter-spacing: 0.05em;
 }
 
-.badge-rendah { background: rgba(16, 185, 129, 0.16); color: #10b981; }
-.badge-sedang { background: rgba(245, 158, 11, 0.18); color: #f59e0b; }
-.badge-sulit  { background: rgba(239, 68, 68, 0.18); color: #ef4444; }
+.badge-rendah {
+  background: rgba(16, 185, 129, 0.16);
+  color: #10b981;
+}
+
+.badge-sedang {
+  background: rgba(245, 158, 11, 0.18);
+  color: #f59e0b;
+}
+
+.badge-sulit {
+  background: rgba(239, 68, 68, 0.18);
+  color: #ef4444;
+}
 
 .mode-hs {
   font-family: var(--font-mono);
@@ -439,7 +454,8 @@ body {
   margin-bottom: 14px;
 }
 
-.lb-title, .lb-desc {
+.lb-title,
+.lb-desc {
   text-align: left;
   margin-bottom: 4px;
 }
@@ -546,9 +562,23 @@ body {
   font-size: 0.78rem;
 }
 
-.rank-1 { background: rgba(250, 204, 21, 0.22); color: #eab308; border: 1px solid rgba(250, 204, 21, 0.45); }
-.rank-2 { background: rgba(148, 163, 184, 0.22); color: #cbd5e1; border: 1px solid rgba(148, 163, 184, 0.45); }
-.rank-3 { background: rgba(217, 119, 6, 0.22); color: #f59e0b; border: 1px solid rgba(217, 119, 6, 0.45); }
+.rank-1 {
+  background: rgba(250, 204, 21, 0.22);
+  color: #eab308;
+  border: 1px solid rgba(250, 204, 21, 0.45);
+}
+
+.rank-2 {
+  background: rgba(148, 163, 184, 0.22);
+  color: #cbd5e1;
+  border: 1px solid rgba(148, 163, 184, 0.45);
+}
+
+.rank-3 {
+  background: rgba(217, 119, 6, 0.22);
+  color: #f59e0b;
+  border: 1px solid rgba(217, 119, 6, 0.45);
+}
 
 .lb-score {
   font-family: var(--font-mono);
@@ -662,131 +692,94 @@ input[type="range"].slider::-webkit-slider-thumb:hover {
    ========================================================= */
 .game-layout {
   width: 100%;
-  max-width: 650px;
+  height: 100%;
+  flex: 1;
+  min-height: 0;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 12px;
+  gap: 6px;
 }
 
+/* HUD ramping: 1 baris di desktop, tinggi ~44-56px */
 .hud-panel {
   width: 100%;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  padding: 5px 12px;
   background: var(--surface-1);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
-  padding: 12px 16px;
   box-shadow: var(--shadow-card);
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
 }
 
-.hud-top {
+.hud-item {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  flex-wrap: wrap;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1px;
+  min-width: 0;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  font-weight: 800;
+  line-height: 1.15;
+  white-space: nowrap;
 }
 
 .hud-player {
-  display: flex;
+  flex-direction: row;
   align-items: center;
   gap: 8px;
-  font-weight: 800;
-  font-size: 0.92rem;
-  flex-wrap: wrap;
+  font-family: var(--font-sans);
+  font-size: 0.88rem;
 }
 
 .hud-chip {
-  padding: 4px 10px;
+  padding: 3px 9px;
   border-radius: var(--radius-full);
-  background: var(--surface-2);
-  border: 1px solid var(--border-subtle);
-  font-size: 0.76rem;
-  font-weight: 700;
-  color: var(--text-secondary);
-}
-
-.hud-chip.accent {
   background: rgba(16, 185, 129, 0.14);
-  border-color: rgba(16, 185, 129, 0.34);
+  border: 1px solid rgba(16, 185, 129, 0.34);
   color: var(--accent);
-}
-
-.hud-actions {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.hud-stats {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 8px;
-}
-
-.stat-box {
-  background: var(--surface-2);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-sm);
-  padding: 7px 10px;
-  display: flex;
-  flex-direction: column;
-}
-
-.stat-box.stat-gold {
-  border-color: rgba(250, 204, 21, 0.32);
-}
-
-.stat-box.stat-gold .stat-val {
-  color: var(--gold);
+  font-size: 0.7rem;
+  font-weight: 700;
 }
 
 .stat-label {
-  font-size: 0.66rem;
+  font-family: var(--font-sans);
+  font-size: 0.58rem;
   text-transform: uppercase;
   letter-spacing: 0.06em;
   color: var(--text-muted);
   font-weight: 700;
 }
 
-.stat-val {
-  font-family: var(--font-mono);
-  font-size: 0.94rem;
-  font-weight: 800;
-  color: var(--text-primary);
+.hud-gold {
+  color: var(--gold);
 }
 
-.hud-bars {
-  display: grid;
-  grid-template-columns: 1.6fr 1fr;
-  gap: 10px;
-  align-items: center;
-}
-
-.bar-wrap {
+.hud-actions {
+  margin-left: auto;
   display: flex;
-  flex-direction: column;
-  gap: 4px;
+  gap: 6px;
 }
 
-.bar-header {
-  display: flex;
-  justify-content: space-between;
-  font-size: 0.72rem;
-  font-weight: 700;
-  color: var(--text-secondary);
+.btn-icon {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  font-size: 0.8rem;
 }
 
-.bar-track {
-  width: 100%;
-  height: 7px;
+.mini-bar {
+  height: 4px;
+  min-width: 80px;
+  margin-top: 2px;
   border-radius: var(--radius-full);
-  background: var(--surface-2);
-  border: 1px solid var(--border-subtle);
+  background: var(--border-subtle);
   overflow: hidden;
 }
 
@@ -809,6 +802,9 @@ input[type="range"].slider::-webkit-slider-thumb:hover {
 
 .canvas-stage {
   position: relative;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
   padding: 8px;
   border-radius: var(--radius-lg);
   background: var(--surface-1);
@@ -826,10 +822,27 @@ input[type="range"].slider::-webkit-slider-thumb:hover {
 }
 
 @keyframes stageShake {
-  10%, 90% { transform: translate3d(-3px, 1px, 0); }
-  20%, 80% { transform: translate3d(5px, -2px, 0); }
-  30%, 50%, 70% { transform: translate3d(-6px, 2px, 0); }
-  40%, 60% { transform: translate3d(6px, -1px, 0); }
+
+  10%,
+  90% {
+    transform: translate3d(-3px, 1px, 0);
+  }
+
+  20%,
+  80% {
+    transform: translate3d(5px, -2px, 0);
+  }
+
+  30%,
+  50%,
+  70% {
+    transform: translate3d(-6px, 2px, 0);
+  }
+
+  40%,
+  60% {
+    transform: translate3d(6px, -1px, 0);
+  }
 }
 
 canvas#gameCanvas {
@@ -875,8 +888,13 @@ canvas#gameCanvas {
 }
 
 @keyframes flashPulse {
-  0% { opacity: 0.9; }
-  100% { opacity: 0; }
+  0% {
+    opacity: 0.9;
+  }
+
+  100% {
+    opacity: 0;
+  }
 }
 
 .stage-overlay {
@@ -947,7 +965,7 @@ canvas#gameCanvas {
    ========================================================= */
 .controls-footer {
   width: 100%;
-  display: flex;
+  display: none;
   flex-direction: column;
   align-items: center;
   gap: 8px;
@@ -982,10 +1000,25 @@ canvas#gameCanvas {
   color: #ffffff;
 }
 
-.dpad-up    { grid-column: 2; grid-row: 1; }
-.dpad-left  { grid-column: 1; grid-row: 2; }
-.dpad-down  { grid-column: 2; grid-row: 2; }
-.dpad-right { grid-column: 3; grid-row: 2; }
+.dpad-up {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.dpad-left {
+  grid-column: 1;
+  grid-row: 2;
+}
+
+.dpad-down {
+  grid-column: 2;
+  grid-row: 2;
+}
+
+.dpad-right {
+  grid-column: 3;
+  grid-row: 2;
+}
 
 .kb-hint {
   font-size: 0.78rem;
@@ -994,8 +1027,45 @@ canvas#gameCanvas {
 }
 
 @media (max-width: 580px) {
-  .card { padding: 22px 16px; }
-  .hud-stats { grid-template-columns: repeat(2, 1fr); }
-  .hud-bars { grid-template-columns: 1fr; }
-  .filter-tabs { grid-template-columns: repeat(2, 1fr); }
+  .card {
+    padding: 22px 16px;
+  }
+
+  .hud-panel {
+    gap: 4px 10px;
+  }
+
+  .filter-tabs {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+/* Mode gameplay: area bermain memakai hampir seluruh layar */
+body.in-game {
+  height: 100dvh;
+  padding: 6px;
+  align-items: stretch;
+  overflow: hidden;
+}
+
+body.in-game .app-shell {
+  max-width: none;
+  height: 100%;
+  justify-content: flex-start;
+}
+
+#screen-game.active {
+  flex: 1;
+  min-height: 0;
+}
+
+/* D-Pad hanya muncul di layar sentuh agar tidak menghalangi canvas di desktop */
+@media (hover: none) and (pointer: coarse) {
+  .controls-footer {
+    display: flex;
+  }
+
+  .kb-hint {
+    display: none;
+  }
 }

@@ -8,7 +8,8 @@
     USERNAME: 'phyton_username',
     SETTINGS: 'phyton_settings',
     HIGHSCORES: 'phyton_highscores',
-    LEADERBOARD: 'phyton_leaderboard'
+    LEADERBOARD: 'phyton_leaderboard',
+    MAXLEVELS: 'phyton_maxlevels'
   };
 
   const GRID_SIZE = 22;
@@ -17,7 +18,9 @@
   const GOLD_POINTS = 70;
   const FOOD_TTL_MS = 5000;
   const GOLD_SPAWN_INTERVAL_MS = 45000;
-  const MAX_LEVEL = 5;
+  const MAX_LEVEL = 50;
+  const PAUSE_ICON = '❚❚';
+  const RESUME_ICON = '▶';
 
   const DEFAULT_SETTINGS = {
     bgmVolume: 45,
@@ -44,6 +47,7 @@
     username: '',
     settings: { ...DEFAULT_SETTINGS },
     highScores: { rendah: 0, sedang: 0, sulit: 0 },
+    maxLevels: { rendah: 1, sedang: 1, sulit: 1 },
     leaderboard: [],
     lbFilter: 'all',
     lastLeaderboardId: null,
@@ -86,157 +90,126 @@
   /* =========================================================
      2. MODE & LEVEL CONFIGURATIONS
      ========================================================= */
+  const roundTo35 = v => Math.max(NORMAL_POINTS, Math.round(v / NORMAL_POINTS) * NORMAL_POINTS);
+
+  // Target kumulatif level L = jumlah roundTo35(a + b * l) untuk l = 1..L
+  // Jumlah tembok level L = round(w0 + w1 * L) (dibulatkan; area aman spawn tetap kosong)
   const MODES = {
-    rendah: {
-      label: 'Rendah',
-      baseIntervalMs: 175,
-      levelSpeedStepMs: 8,
-      targets: [140, 315, 525, 770, 1050]
-    },
-    sedang: {
-      label: 'Sedang',
-      baseIntervalMs: 140,
-      levelSpeedStepMs: 9,
-      targets: [175, 385, 630, 910, 1225]
-    },
-    sulit: {
-      label: 'Sulit',
-      baseIntervalMs: 110,
-      levelSpeedStepMs: 9,
-      targets: [210, 455, 735, 1050, 1400]
-    }
+    rendah: { label: 'Rendah', baseIntervalMs: 175, levelSpeedStepMs: 1.6, a: 105, b: 7, w0: 8, w1: 0.9 },
+    sedang: { label: 'Sedang', baseIntervalMs: 140, levelSpeedStepMs: 1.5, a: 140, b: 9, w0: 12, w1: 1.3 },
+    sulit: { label: 'Sulit', baseIntervalMs: 110, levelSpeedStepMs: 1.2, a: 175, b: 11, w0: 16, w1: 1.5 }
   };
 
-  const LEVEL_THEMES = [
-    {
-      name: 'Hutan Zamrud',
-      dark: {
-        bg1: '#051912', bg2: '#0a291e', grid: 'rgba(52, 211, 153, 0.08)',
-        wall: '#2c3e2d', wallHi: '#6ee7b7', wallBorder: '#10b981',
-        snakeHead: '#84cc16', snakeTail: '#10b981',
-        food: '#f43f5e', foodGlow: 'rgba(244, 63, 94, 0.6)'
-      },
-      light: {
-        bg1: '#dcfce7', bg2: '#ecfdf5', grid: 'rgba(5, 150, 105, 0.11)',
-        wall: '#475569', wallHi: '#a7f3d0', wallBorder: '#059669',
-        snakeHead: '#16a34a', snakeTail: '#0d9488',
-        food: '#e11d48', foodGlow: 'rgba(225, 29, 72, 0.35)'
-      }
-    },
-    {
-      name: 'Malam Neon',
-      dark: {
-        bg1: '#090f24', bg2: '#10193a', grid: 'rgba(56, 189, 248, 0.09)',
-        wall: '#1e293b', wallHi: '#7dd3fc', wallBorder: '#38bdf8',
-        snakeHead: '#22d3ee', snakeTail: '#6366f1',
-        food: '#fb7185', foodGlow: 'rgba(251, 113, 133, 0.6)'
-      },
-      light: {
-        bg1: '#e0f2fe', bg2: '#f0f9ff', grid: 'rgba(2, 132, 199, 0.11)',
-        wall: '#334155', wallHi: '#bae6fd', wallBorder: '#0284c7',
-        snakeHead: '#0284c7', snakeTail: '#4f46e5',
-        food: '#e11d48', foodGlow: 'rgba(225, 29, 72, 0.35)'
-      }
-    },
-    {
-      name: 'Gurun Senja',
-      dark: {
-        bg1: '#231508', bg2: '#311e0c', grid: 'rgba(251, 191, 36, 0.08)',
-        wall: '#6b3410', wallHi: '#fcd34d', wallBorder: '#f59e0b',
-        snakeHead: '#14b8a6', snakeTail: '#06b6d4',
-        food: '#ef4444', foodGlow: 'rgba(239, 68, 68, 0.6)'
-      },
-      light: {
-        bg1: '#fef3c7', bg2: '#fffbeb', grid: 'rgba(217, 119, 6, 0.12)',
-        wall: '#78350f', wallHi: '#fde68a', wallBorder: '#d97706',
-        snakeHead: '#0d9488', snakeTail: '#0284c7',
-        food: '#dc2626', foodGlow: 'rgba(220, 38, 38, 0.35)'
-      }
-    },
-    {
-      name: 'Samudra Dalam',
-      dark: {
-        bg1: '#041424', bg2: '#082038', grid: 'rgba(34, 211, 238, 0.08)',
-        wall: '#163554', wallHi: '#67e8f9', wallBorder: '#06b6d4',
-        snakeHead: '#38bdf8', snakeTail: '#2563eb',
-        food: '#f97316', foodGlow: 'rgba(249, 115, 22, 0.6)'
-      },
-      light: {
-        bg1: '#cffafe', bg2: '#ecfeff', grid: 'rgba(8, 145, 178, 0.12)',
-        wall: '#1e3a8a', wallHi: '#a5f3fc', wallBorder: '#0891b2',
-        snakeHead: '#0284c7', snakeTail: '#1d4ed8',
-        food: '#ea580c', foodGlow: 'rgba(234, 88, 12, 0.35)'
-      }
-    },
-    {
-      name: 'Arena Vulkanik',
-      dark: {
-        bg1: '#1a0a10', bg2: '#2b1019', grid: 'rgba(249, 115, 22, 0.09)',
-        wall: '#4a1818', wallHi: '#fdba74', wallBorder: '#f97316',
-        snakeHead: '#facc15', snakeTail: '#ef4444',
-        food: '#22d3ee', foodGlow: 'rgba(34, 211, 238, 0.65)'
-      },
-      light: {
-        bg1: '#ffe4e6', bg2: '#fff1f2', grid: 'rgba(225, 29, 72, 0.11)',
-        wall: '#7f1d1d', wallHi: '#fed7aa', wallBorder: '#ea580c',
-        snakeHead: '#d97706', snakeTail: '#dc2626',
-        food: '#0891b2', foodGlow: 'rgba(8, 145, 178, 0.38)'
-      }
-    }
+  Object.values(MODES).forEach(m => {
+    let sum = 0;
+    m.targets = Array.from({ length: MAX_LEVEL }, (_, i) => (sum += roundTo35(m.a + m.b * (i + 1))));
+  });
+
+  function wallCountFor(mode, level) {
+    return Math.round(MODES[mode].w0 + MODES[mode].w1 * level);
+  }
+
+  // [nama, hue latar, saturasi latar, hue ular, hue makanan]
+  const THEME_DEFS = [
+    ['Hutan Zamrud', 150, 55, 75, 350], ['Malam Neon', 225, 60, 170, 330],
+    ['Gurun Senja', 32, 60, 175, 5], ['Samudra Dalam', 200, 65, 50, 340],
+    ['Arena Vulkanik', 10, 60, 50, 190], ['Tundra Es', 195, 35, 265, 355],
+    ['Cyberpunk Ungu', 280, 60, 160, 50], ['Hutan Sakura', 335, 40, 150, 200],
+    ['Ruang Angkasa', 245, 55, 190, 40], ['Kuil Emas', 45, 55, 205, 350],
+    ['Rawa Lumut', 95, 45, 30, 300], ['Karang Tropis', 175, 55, 10, 55]
   ];
+
+  function buildPalette(def, dark) {
+    const [, h, s, sn, fd] = def;
+    return dark ? {
+      bg1: `hsl(${h}, ${s}%, 7%)`, bg2: `hsl(${h}, ${s}%, 13%)`, grid: `hsla(${h}, 80%, 65%, 0.1)`,
+      wall: `hsl(${h}, ${s * 0.6}%, 24%)`, wallHi: `hsl(${h}, 85%, 78%)`, wallBorder: `hsl(${h}, 80%, 55%)`,
+      snakeHead: [sn, 90, 60], snakeTail: [sn + 45, 85, 50],
+      food: `hsl(${fd}, 90%, 62%)`, foodGlow: `hsla(${fd}, 95%, 60%, 0.6)`
+    } : {
+      bg1: `hsl(${h}, ${s}%, 90%)`, bg2: `hsl(${h}, ${s}%, 96%)`, grid: `hsla(${h}, 70%, 35%, 0.13)`,
+      wall: `hsl(${h}, ${s * 0.7}%, 28%)`, wallHi: `hsl(${h}, 70%, 80%)`, wallBorder: `hsl(${h}, 75%, 40%)`,
+      snakeHead: [sn, 80, 34], snakeTail: [sn + 45, 75, 28],
+      food: `hsl(${fd}, 85%, 45%)`, foodGlow: `hsla(${fd}, 90%, 45%, 0.35)`
+    };
+  }
+
+  const G = GRID_SIZE, GM = GRID_SIZE - 1;
 
   function isSafeSpawnCell(x, y) {
     return x >= 7 && x <= 16 && y >= 9 && y <= 13;
   }
 
-  function buildLevelWalls(level) {
-    const coords = [];
+  function mulberry32(a) {
+    return () => {
+      a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  const WALL_PATTERNS = [
+    a => { for (const [x, y] of [[2, 2], [19, 2], [2, 19], [19, 19]]) for (let i = 0; i < 4; i++) { const dx = x < 11 ? i : -i, dy = y < 11 ? i : -i; a(x + dx, y); a(x, y + dy); } },
+    a => { for (let x = 5; x <= 16; x++) if (x < 9 || x > 12) { a(x, 4); a(x, 17); } },
+    a => { for (let y = 5; y <= 16; y++) if (y < 9 || y > 13) { a(4, y); a(17, y); } },
+    a => { for (let i = 0; i < 7; i++) { a(2 + i, 2 + i); a(19 - i, 2 + i); a(2 + i, 19 - i); a(19 - i, 19 - i); } },
+    a => { for (let y = 3; y < G; y += 5) for (let x = 3; x < G; x += 5) { a(x, y); a(x + 1, y); } },
+    a => { for (let i = 0; i < G; i++) if (i % 6 < 3) { a(i, 3); a(GM - i, 18); } },
+    a => { for (let x = 3; x <= 18; x++) { a(x, x % 2 ? 5 : 6); a(x, x % 2 ? 16 : 15); } },
+    a => { for (let i = 0; i < 6; i++) { a(10, i); a(11, i); a(10, GM - i); a(11, GM - i); a(i, 6); a(GM - i, 6); a(i, 15); a(GM - i, 15); } },
+    a => { for (let i = 3; i <= 18; i++) if (i < 8 || i > 13) { a(i, 3); a(i, 18); a(3, i); a(18, i); } },
+    a => { for (let y = 2; y < G; y += 4) for (let x = ((y / 4) | 0) % 2 ? 4 : 2; x < G; x += 4) a(x, y); },
+    a => { for (let i = 0; i < 8; i++) { a(6 + i, 4 + (i >> 1)); a(15 - i, 17 - (i >> 1)); } },
+    a => { for (let y = 4; y <= 17; y += 13) for (let x = 4; x <= 17; x++) if (x % 4) a(x, y); for (let x = 4; x <= 17; x += 13) for (let y = 5; y <= 16; y++) if (y % 4) a(x, y); }
+  ];
+
+  // Deterministik: pola (12 jenis) x pencerminan (4) x sebaran acak berbenih (level + mode)
+  function buildLevelWalls(level, mode) {
+    const cells = [], seen = new Set();
+    const flip = Math.floor((level - 1) / WALL_PATTERNS.length) % 4;
     const add = (x, y) => {
-      if (x >= 0 && x < GRID_SIZE && y >= 0 && y < GRID_SIZE && !isSafeSpawnCell(x, y)) {
-        if (!coords.some(c => c.x === x && c.y === y)) {
-          coords.push({ x, y });
-        }
-      }
+      if (flip & 1) x = GM - x;
+      if (flip & 2) y = GM - y;
+      if (x < 0 || y < 0 || x >= G || y >= G || isSafeSpawnCell(x, y)) return;
+      const k = y * G + x;
+      if (seen.has(k)) return;
+      seen.add(k);
+      cells.push({ x, y });
     };
 
-    if (level === 1) {
-      [
-        [3, 3], [4, 3], [3, 4],
-        [18, 3], [17, 3], [18, 4],
-        [3, 18], [4, 18], [3, 17],
-        [18, 18], [17, 18], [18, 17]
-      ].forEach(([x, y]) => add(x, y));
-    } else if (level === 2) {
-      for (let x = 5; x <= 8; x++) { add(x, 5); add(x, 16); }
-      for (let x = 13; x <= 16; x++) { add(x, 5); add(x, 16); }
-      for (let y = 7; y <= 9; y++) { add(4, y); add(17, y); }
-      for (let y = 12; y <= 14; y++) { add(4, y); add(17, y); }
-    } else if (level === 3) {
-      for (let x = 8; x <= 13; x++) { add(x, 4); add(x, 17); }
-      for (let i = 0; i < 4; i++) {
-        add(3 + i, 3 + i);
-        add(18 - i, 3 + i);
-        add(3 + i, 18 - i);
-        add(18 - i, 18 - i);
-      }
-    } else if (level === 4) {
-      for (let y = 4; y <= 8; y++) { add(6, y); add(15, y); }
-      for (let y = 13; y <= 17; y++) { add(6, y); add(15, y); }
-      for (let x = 2; x <= 4; x++) { add(x, 10); add(x, 11); }
-      for (let x = 17; x <= 19; x++) { add(x, 10); add(x, 11); }
-      add(10, 3); add(11, 3);
-      add(10, 18); add(11, 18);
-    } else if (level === 5) {
-      for (let x = 4; x <= 8; x++) { add(x, 3); add(x, 18); }
-      for (let x = 13; x <= 17; x++) { add(x, 3); add(x, 18); }
-      for (let y = 5; y <= 8; y++) { add(3, y); add(18, y); }
-      for (let y = 13; y <= 16; y++) { add(3, y); add(18, y); }
-      add(9, 7); add(10, 6); add(11, 6); add(12, 7);
-      add(9, 15); add(10, 16); add(11, 16); add(12, 15);
-      add(5, 10); add(5, 11); add(16, 10); add(16, 11);
+    WALL_PATTERNS[(level - 1) % WALL_PATTERNS.length](add);
+    const want = wallCountFor(mode, level);
+
+    let out = cells;
+    if (cells.length > want) {
+      out = cells.filter((_, i) => Math.floor((i + 1) * want / cells.length) !== Math.floor(i * want / cells.length));
+      seen.clear();
+      out.forEach(c => seen.add(c.y * G + c.x));
+    }
+    cells.length = 0;
+    out.forEach(c => cells.push(c));
+
+    const rnd = mulberry32(level * 7919 + mode.length * 104729);
+    for (let guard = 0; cells.length < want && guard < 2000; guard++) {
+      let x = Math.floor(rnd() * G), y = Math.floor(rnd() * G);
+      if (flip & 1) x = GM - x;
+      if (flip & 2) y = GM - y;
+      add(x, y);
     }
 
-    return coords;
+    // Tutup petak tertutup yang tidak terjangkau dari posisi spawn (dengan wrap-around)
+    const wallSet = new Set(cells.map(c => c.y * G + c.x));
+    const stack = [11 * G + 11], reach = new Set(stack);
+    while (stack.length) {
+      const k = stack.pop(), x = k % G, y = (k / G) | 0;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nk = ((y + dy + G) % G) * G + ((x + dx + G) % G);
+        if (!wallSet.has(nk) && !reach.has(nk)) { reach.add(nk); stack.push(nk); }
+      }
+    }
+    for (let k = 0; k < G * G; k++) if (!wallSet.has(k) && !reach.has(k)) cells.push({ x: k % G, y: (k / G) | 0 });
+    return cells;
   }
 
   /* =========================================================
@@ -268,7 +241,7 @@
         this.syncVolumes();
       }
       if (this.ctx.state === 'suspended') {
-        this.ctx.resume().catch(() => {});
+        this.ctx.resume().catch(() => { });
       }
     }
 
@@ -416,9 +389,9 @@
           const freq = scale[this.bgmStep % scale.length];
           const osc = this.ctx.createOscillator();
           const g = this.ctx.createGain();
-          osc.type = 'sine';
+          osc.type = 'square';
           osc.frequency.setValueAtTime(freq, now);
-          g.gain.setValueAtTime(0.42, now);
+          g.gain.setValueAtTime(0.26, now);
           g.gain.exponentialRampToValueAtTime(0.001, now + 0.27);
           osc.connect(g);
           g.connect(this.bgmGain);
@@ -503,12 +476,10 @@
 
     hudPlayerName: document.getElementById('hudPlayerName'),
     hudMode: document.getElementById('hudMode'),
-    hudThemeName: document.getElementById('hudThemeName'),
     hudLevel: document.getElementById('hudLevel'),
     hudScoreTarget: document.getElementById('hudScoreTarget'),
     hudHighScore: document.getElementById('hudHighScore'),
     hudGoldTimer: document.getElementById('hudGoldTimer'),
-    hudProgressPct: document.getElementById('hudProgressPct'),
     hudLevelBar: document.getElementById('hudLevelBar'),
     hudFoodSec: document.getElementById('hudFoodSec'),
     hudFoodBar: document.getElementById('hudFoodBar'),
@@ -545,25 +516,36 @@
       if (savedSettings && typeof savedSettings === 'object') {
         state.settings = { ...DEFAULT_SETTINGS, ...savedSettings };
       }
-    } catch (_) {}
+    } catch (_) { }
 
     try {
       const savedHs = JSON.parse(localStorage.getItem(STORAGE_KEYS.HIGHSCORES));
       if (savedHs && typeof savedHs === 'object') {
         state.highScores = { ...state.highScores, ...savedHs };
       }
-    } catch (_) {}
+    } catch (_) { }
+
+    try {
+      const savedMl = JSON.parse(localStorage.getItem(STORAGE_KEYS.MAXLEVELS));
+      if (savedMl && typeof savedMl === 'object') {
+        state.maxLevels = { ...state.maxLevels, ...savedMl };
+      }
+    } catch (_) { }
 
     try {
       const savedLb = JSON.parse(localStorage.getItem(STORAGE_KEYS.LEADERBOARD));
       if (Array.isArray(savedLb)) {
         state.leaderboard = savedLb;
       }
-    } catch (_) {}
+    } catch (_) { }
   }
 
   function saveSettings() {
     localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(state.settings));
+  }
+
+  function saveMaxLevels() {
+    localStorage.setItem(STORAGE_KEYS.MAXLEVELS, JSON.stringify(state.maxLevels));
   }
 
   function saveHighScores() {
@@ -623,7 +605,7 @@
         <td>${rankHtml}</td>
         <td><strong>${escapeHtml(item.username)}</strong></td>
         <td>${escapeHtml(modeLabel)}</td>
-        <td>Lv. ${item.level}</td>
+        <td>Lv. ${item.level}/${MAX_LEVEL}</td>
         <td class="lb-score">${item.score}</td>
         <td>${escapeHtml(item.date)}</td>
       `;
@@ -654,6 +636,7 @@
      ========================================================= */
   function showScreen(name) {
     state.currentScreen = name;
+    document.body.classList.toggle('in-game', name === 'game');
     Object.entries(screens).forEach(([key, node]) => {
       node.classList.toggle('active', key === name);
     });
@@ -661,9 +644,11 @@
     if (name === 'menu') {
       el.menuGreeting.textContent = `Halo, ${state.username}!`;
     } else if (name === 'modes') {
-      el.hsRendah.textContent = `HS: ${state.highScores.rendah}`;
-      el.hsSedang.textContent = `HS: ${state.highScores.sedang}`;
-      el.hsSulit.textContent = `HS: ${state.highScores.sulit}`;
+      Object.keys(MODES).forEach(k => {
+        const m = MODES[k];
+        document.getElementById(`hs-${k}`).textContent = `HS: ${state.highScores[k]} • Lv. ${state.maxLevels[k]}/${MAX_LEVEL}`;
+        document.getElementById(`info-${k}`).textContent = `Target Lv.1: ${m.targets[0]} • Lv.${MAX_LEVEL}: ${m.targets[MAX_LEVEL - 1]} • Tembok: ${wallCountFor(k, 1)}–${wallCountFor(k, MAX_LEVEL)}`;
+      });
     } else if (name === 'leaderboard') {
       el.lbConfirmBox.hidden = true;
       renderLeaderboard();
@@ -692,10 +677,10 @@
      7. CANVAS HIDPI & RENDERER
      ========================================================= */
   function resizeCanvas() {
-    const maxW = Math.min(540, window.innerWidth - 44);
-    const maxH = Math.min(540, window.innerHeight - 340);
-    const raw = Math.max(280, Math.min(maxW, maxH));
-    const cell = Math.floor(raw / GRID_SIZE);
+    el.canvas.style.width = '0px';
+    el.canvas.style.height = '0px';
+    const raw = Math.min(el.canvasStage.clientWidth, el.canvasStage.clientHeight) - 16;
+    const cell = Math.max(10, Math.floor(raw / GRID_SIZE));
     canvasCssSize = cell * GRID_SIZE;
 
     const dpr = window.devicePixelRatio || 1;
@@ -707,23 +692,17 @@
   }
 
   function getLevelTheme() {
-    const idx = Math.min(state.level - 1, LEVEL_THEMES.length - 1);
-    const t = LEVEL_THEMES[idx];
+    const idx = (state.level - 1) % THEME_DEFS.length;
+    const def = THEME_DEFS[idx];
     return {
-      name: t.name,
-      palette: state.settings.theme === 'dark' ? t.dark : t.light
+      name: def[0],
+      palette: buildPalette(def, state.settings.theme === 'dark'),
+      motif: (state.level - 1 + Math.floor((state.level - 1) / THEME_DEFS.length)) % 6
     };
   }
 
-  function hexToRgb(hex) {
-    const num = parseInt(hex.replace('#', ''), 16);
-    return { r: (num >> 16) & 255, g: (num >> 8) & 255, b: num & 255 };
-  }
-
-  function lerpColor(hexA, hexB, t) {
-    const a = hexToRgb(hexA);
-    const b = hexToRgb(hexB);
-    return `rgb(${Math.round(a.r + (b.r - a.r) * t)}, ${Math.round(a.g + (b.g - a.g) * t)}, ${Math.round(a.b + (b.b - a.b) * t)})`;
+  function lerpColor(a, b, t) {
+    return `hsl(${a[0] + (b[0] - a[0]) * t}, ${a[1] + (b[1] - a[1]) * t}%, ${a[2] + (b[2] - a[2]) * t}%)`;
   }
 
   function drawRoundedRect(x, y, w, h, r) {
@@ -752,7 +731,7 @@
 
   function renderGame() {
     const cell = canvasCssSize / GRID_SIZE;
-    const { palette } = getLevelTheme();
+    const { palette, motif } = getLevelTheme();
 
     // 1. Dynamic level background
     const bgGrad = ctx.createLinearGradient(0, 0, canvasCssSize, canvasCssSize);
@@ -761,18 +740,32 @@
     ctx.fillStyle = bgGrad;
     ctx.fillRect(0, 0, canvasCssSize, canvasCssSize);
 
-    // 2. Subtle grid texture
+    // 2. Motif tekstur (berganti tiap level)
+    const S = canvasCssSize;
+    ctx.save();
     ctx.strokeStyle = palette.grid;
+    ctx.fillStyle = palette.grid;
     ctx.lineWidth = 1;
-    ctx.beginPath();
-    for (let i = 1; i < GRID_SIZE; i++) {
-      const p = i * cell;
-      ctx.moveTo(p, 0);
-      ctx.lineTo(p, canvasCssSize);
-      ctx.moveTo(0, p);
-      ctx.lineTo(canvasCssSize, p);
+    if (motif === 2) {
+      for (let y = 0; y < GRID_SIZE; y++) for (let x = 0; x < GRID_SIZE; x++) if ((x + y) % 2 === 0) ctx.fillRect(x * cell, y * cell, cell, cell);
+    } else if (motif === 1) {
+      for (let j = 0; j <= GRID_SIZE; j++) for (let i = 0; i <= GRID_SIZE; i++) { ctx.beginPath(); ctx.arc(i * cell, j * cell, 1.8, 0, Math.PI * 2); ctx.fill(); }
+    } else {
+      ctx.beginPath();
+      if (motif === 5) ctx.setLineDash([4, 5]);
+      if (motif === 3) {
+        for (let k = -S; k < S; k += cell * 2) { ctx.moveTo(k, 0); ctx.lineTo(k + S, S); }
+      } else if (motif === 4) {
+        for (let j = 0; j < GRID_SIZE; j++) for (let i = 0; i < GRID_SIZE; i++) {
+          const cx = i * cell + cell / 2, cy = j * cell + cell / 2;
+          ctx.moveTo(cx - 3, cy); ctx.lineTo(cx + 3, cy); ctx.moveTo(cx, cy - 3); ctx.lineTo(cx, cy + 3);
+        }
+      } else {
+        for (let i = 1; i < GRID_SIZE; i++) { const p = i * cell; ctx.moveTo(p, 0); ctx.lineTo(p, S); ctx.moveTo(0, p); ctx.lineTo(S, p); }
+      }
+      ctx.stroke();
     }
-    ctx.stroke();
+    ctx.restore();
 
     // 3. Solid beveled obstacle walls
     state.walls.forEach(w => {
@@ -836,7 +829,12 @@
       ctx.fill();
       ctx.restore();
 
-      // Leaf/stem accent & highlight
+      // Daun apel
+      ctx.fillStyle = '#22c55e';
+      ctx.beginPath();
+      ctx.ellipse(fx + foodR * 0.4, fy - foodR * 1.05, foodR * 0.38, foodR * 0.18, -0.5, 0, Math.PI * 2);
+      ctx.fill();
+      // Highlight
       ctx.beginPath();
       ctx.arc(fx - foodR * 0.28, fy - foodR * 0.28, foodR * 0.26, 0, Math.PI * 2);
       ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
@@ -864,6 +862,16 @@
       ctx.fillStyle = starGrad;
       ctx.fill();
       ctx.restore();
+
+      // Kilau sparkle yang mengorbit
+      for (let k = 0; k < 4; k++) {
+        const ang = state.animClock * 2.2 + k * Math.PI / 2;
+        const rr = outerR * (1.35 + 0.2 * Math.sin(state.animClock * 5 + k));
+        ctx.fillStyle = `rgba(255, 247, 200, ${0.5 + 0.5 * Math.sin(state.animClock * 7 + k * 2)})`;
+        ctx.beginPath();
+        ctx.arc(gx + Math.cos(ang) * rr, gy + Math.sin(ang) * rr, 1.8, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
 
     // 6. Snake body (rounded segments, gradient, soft shadow)
@@ -1104,8 +1112,8 @@
 
     el.hudPlayerName.textContent = state.username;
     el.hudMode.textContent = `Mode: ${modeCfg.label}`;
-    el.hudThemeName.textContent = `Level ${state.level}: ${themeInfo.name}`;
-    el.hudLevel.textContent = `${state.level} / ${MAX_LEVEL}`;
+    el.hudLevel.title = themeInfo.name;
+    el.hudLevel.textContent = `Lv. ${state.level}/${MAX_LEVEL}`;
     el.hudScoreTarget.textContent = `${state.score} / ${target}`;
     el.hudHighScore.textContent = state.highScores[state.mode];
 
@@ -1118,12 +1126,11 @@
 
     const span = Math.max(1, target - state.levelStartScore);
     const pct = Math.min(100, Math.max(0, Math.round(((state.score - state.levelStartScore) / span) * 100)));
-    el.hudProgressPct.textContent = `${pct}%`;
     el.hudLevelBar.style.width = `${pct}%`;
 
     const foodSec = Math.max(0, state.foodRemainingMs / 1000);
     const foodPct = Math.max(0, Math.min(100, (state.foodRemainingMs / FOOD_TTL_MS) * 100));
-    el.hudFoodSec.textContent = `${foodSec.toFixed(1)}d`;
+    el.hudFoodSec.textContent = `Makanan: ${foodSec.toFixed(1)}d`;
     el.hudFoodBar.style.width = `${foodPct}%`;
     el.hudFoodBar.classList.toggle('urgent', state.foodRemainingMs < 1500);
   }
@@ -1164,7 +1171,7 @@
     state.levelStartScore = 0;
     state.particles = [];
     state.floatingTexts = [];
-    state.walls = buildLevelWalls(1);
+    state.walls = buildLevelWalls(1, mode);
     state.goldFood = null;
     state.goldSpawnTimerMs = GOLD_SPAWN_INTERVAL_MS;
 
@@ -1175,7 +1182,7 @@
     state.tickAccumulator = 0;
     state.lastFrameTime = performance.now();
 
-    el.btnPause.textContent = 'Pause';
+    el.btnPause.textContent = PAUSE_ICON;
     hideOverlay();
     showScreen('game');
     updateHUD();
@@ -1189,7 +1196,7 @@
   function togglePause() {
     if (state.status === 'playing') {
       state.status = 'paused';
-      el.btnPause.textContent = 'Lanjut';
+      el.btnPause.textContent = RESUME_ICON;
       showOverlay({
         badge: 'PAUSED',
         badgeBg: 'rgba(56, 189, 248, 0.28)',
@@ -1203,7 +1210,7 @@
       });
     } else if (state.status === 'paused') {
       state.status = 'playing';
-      el.btnPause.textContent = 'Pause';
+      el.btnPause.textContent = PAUSE_ICON;
       state.lastFrameTime = performance.now();
       hideOverlay();
     }
@@ -1214,12 +1221,13 @@
     state.levelStartScore = state.score;
     state.status = 'levelup';
     state.levelUpCountdown = 3.0;
-    state.walls = buildLevelWalls(state.level);
+    state.walls = buildLevelWalls(state.level, state.mode);
     state.goldFood = null;
 
     resetSnake();
     spawnNormalFood(false);
     updateHUD();
+    updateHighScoreIfNeeded();
     audio.playLevelUp();
 
     el.levelFlash.classList.remove('active');
@@ -1263,7 +1271,7 @@
       badge: 'VICTORY!',
       badgeBg: 'rgba(245, 158, 11, 0.4)',
       title: 'Kemenangan Sempurna!',
-      desc: `Hebat, ${state.username}! Semua 5 Level pada Mode ${MODES[state.mode].label} selesai dengan skor ${state.score}.`,
+      desc: `Hebat, ${state.username}! Semua ${MAX_LEVEL} Level pada Mode ${MODES[state.mode].label} selesai dengan skor ${state.score}.`,
       buttons: [
         { label: 'Main Lagi', primary: true, onClick: () => startGame(state.mode) },
         { label: 'Papan Peringkat', primary: false, onClick: () => { hideOverlay(); showScreen('leaderboard'); } },
@@ -1298,6 +1306,10 @@
   }
 
   function updateHighScoreIfNeeded() {
+    if (state.level > state.maxLevels[state.mode]) {
+      state.maxLevels[state.mode] = state.level;
+      saveMaxLevels();
+    }
     if (state.score > state.highScores[state.mode]) {
       state.highScores[state.mode] = state.score;
       saveHighScores();
@@ -1308,7 +1320,7 @@
     state.status = 'idle';
     audio.stopBgm();
     hideOverlay();
-    el.btnPause.textContent = 'Pause';
+    el.btnPause.textContent = PAUSE_ICON;
     showScreen('menu');
   }
 
