@@ -6,6 +6,7 @@
      ========================================================= */
   const STORAGE_KEYS = {
     USERNAME: 'phyton_username',
+    LAST_USERNAME: 'phyton_last_username',
     SETTINGS: 'phyton_settings',
     HIGHSCORES: 'phyton_highscores',
     LEADERBOARD: 'phyton_leaderboard',
@@ -511,6 +512,9 @@
     const savedName = localStorage.getItem(STORAGE_KEYS.USERNAME);
     if (savedName && savedName.trim()) {
       state.username = savedName.trim();
+      if (!localStorage.getItem(STORAGE_KEYS.LAST_USERNAME)) {
+        localStorage.setItem(STORAGE_KEYS.LAST_USERNAME, state.username);
+      }
     }
 
     try {
@@ -556,6 +560,19 @@
 
   function saveLeaderboard() {
     localStorage.setItem(STORAGE_KEYS.LEADERBOARD, JSON.stringify(state.leaderboard));
+  }
+
+  function resetPlayerProgress() {
+    state.highScores = { rendah: 0, sedang: 0, sulit: 0 };
+    state.maxLevels = { rendah: 1, sedang: 1, sulit: 1 };
+    state.leaderboard = [];
+    state.lastLeaderboardId = null;
+    state.level = 1;
+    state.score = 0;
+    state.levelStartScore = 0;
+    saveHighScores();
+    saveMaxLevels();
+    saveLeaderboard();
   }
 
   function recordLeaderboardEntry() {
@@ -1573,8 +1590,13 @@
       return;
     }
     el.usernameError.textContent = '';
+    const lastUser = localStorage.getItem(STORAGE_KEYS.LAST_USERNAME);
+    if (lastUser && lastUser !== val) {
+      resetPlayerProgress();
+    }
     state.username = val;
     localStorage.setItem(STORAGE_KEYS.USERNAME, val);
+    localStorage.setItem(STORAGE_KEYS.LAST_USERNAME, val);
     audio.playClick();
     showScreen('menu');
   });
@@ -1646,11 +1668,18 @@
       el.settingsUsernameInput.focus();
       return;
     }
+    const isDifferentUser = state.username && val !== state.username;
+    if (isDifferentUser) {
+      resetPlayerProgress();
+    }
     state.username = val;
     localStorage.setItem(STORAGE_KEYS.USERNAME, val);
+    localStorage.setItem(STORAGE_KEYS.LAST_USERNAME, val);
     el.valUser.textContent = val;
     el.menuGreeting.textContent = `Halo, ${val}!`;
-    el.settingsUsernameMsg.textContent = 'Username berhasil diganti.';
+    el.settingsUsernameMsg.textContent = isDifferentUser
+      ? 'Username diganti. Data gameplay & peringkat direset dari awal.'
+      : 'Username berhasil disimpan.';
   }
 
   el.btnSaveUsername.addEventListener('click', () => {
