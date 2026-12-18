@@ -14,7 +14,7 @@
   };
 
   const GRID_SIZE = 22;
-  const INITIAL_SNAKE_LENGTH = 3;
+  const INITIAL_SNAKE_LENGTH = 6;
   const NORMAL_POINTS = 35;
   const GOLD_POINTS = 70;
   const FOOD_TTL_MS = 5000;
