@@ -53,6 +53,7 @@
     lbFilter: 'all',
     lastLeaderboardId: null,
     currentScreen: 'username',
+    settingsReturnScreen: 'menu',
 
     // Gameplay state
     mode: 'rendah',
@@ -1225,6 +1226,7 @@
         desc: 'Timer makanan & bintang emas ikut berhenti. Mulai Ulang mengulang level ini dengan skor awal level.',
         buttons: [
           { label: 'Lanjut Bermain', primary: true, onClick: togglePause },
+          { label: 'Setting', primary: false, onClick: openSettingsFromPause },
           { label: 'Mulai Ulang', primary: false, onClick: restartCurrentLevel },
           { label: 'Kembali ke Menu', primary: false, onClick: quitToMenu }
         ]
@@ -1235,6 +1237,12 @@
       state.lastFrameTime = performance.now();
       hideOverlay();
     }
+  }
+
+  function openSettingsFromPause() {
+    state.settingsReturnScreen = 'game';
+    syncSettingsUI();
+    showScreen('settings');
   }
 
   function restartCurrentLevel() {
@@ -1613,6 +1621,7 @@
 
   el.btnGoSettings.addEventListener('click', () => {
     audio.playClick();
+    state.settingsReturnScreen = 'menu';
     syncSettingsUI();
     showScreen('settings');
   });
@@ -1630,7 +1639,13 @@
   el.btnBackFromSettings.addEventListener('click', () => {
     audio.playClick();
     saveSettings();
-    showScreen('menu');
+    const targetScreen = state.settingsReturnScreen || 'menu';
+    state.settingsReturnScreen = 'menu';
+    showScreen(targetScreen);
+    if (targetScreen === 'game') {
+      updateHUD();
+      renderGame();
+    }
   });
 
   document.querySelectorAll('.mode-card').forEach(card => {
