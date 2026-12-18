@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>PHYTON — Modern Arcade Snake</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main class="app-shell">
+
+    <!-- =====================================================
+         SCREEN 1: USERNAME ONBOARDING (ONLY INPUT + SAVE BTN)
+         ===================================================== -->
+    <section id="screen-username" class="screen" aria-label="Input Username">
+      <div class="card card-narrow">
+        <div class="brand-header">
+          <h1 class="brand-title">PHYTON</h1>
+        </div>
+        <form id="usernameForm" novalidate>
+          <div class="input-group">
+            <label for="usernameInput" class="input-label">Username Player</label>
+            <input
+              id="usernameInput"
+              class="text-input"
+              type="text"
+              maxlength="18"
+              placeholder="Masukkan nama kamu..."
+              autocomplete="off"
+              required
+            />
+            <div id="usernameError" class="input-error"></div>
+          </div>
+          <button type="submit" class="btn btn-primary">Simpan &amp; Masuk</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- =====================================================
+         SCREEN 2: MAIN MENU
+         ===================================================== -->
+    <section id="screen-menu" class="screen" aria-label="Halaman Utama">
+      <div class="card card-narrow">
+        <div class="brand-header">
+          <div class="brand-badge">Arcade Edition</div>
+          <h1 class="brand-title">PHYTON</h1>
+          <p class="brand-subtitle">Taklukkan 5 arena rintangan dengan makanan energi &amp; bintang emas.</p>
+          <div class="greeting-pill">
+            <span class="greeting-dot"></span>
+            <span id="menuGreeting">Halo, Player!</span>
+          </div>
+        </div>
+
+        <div class="btn-stack">
+          <button id="btnGoPlay" class="btn btn-primary" type="button">Play</button>
+          <button id="btnGoLeaderboard" class="btn btn-secondary" type="button">Papan Peringkat</button>
+          <button id="btnGoSettings" class="btn btn-secondary" type="button">Setting</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================
+         SCREEN 3: MODE SELECTION
+         ===================================================== -->
+    <section id="screen-modes" class="screen" aria-label="Pilih Mode">
+      <div class="card">
+        <h2 class="section-title">Pilih Mode Bermain</h2>
+        <p class="section-desc">Setiap mode terdiri dari 5 level progresif. Makanan biasa +35 poin, Emas +70 poin.</p>
+
+        <div class="mode-grid">
+          <button class="mode-card" data-mode="rendah" type="button">
+            <div class="mode-info">
+              <h3>Rendah <span class="mode-badge badge-rendah">Santai</span></h3>
+              <p>Kecepatan bersahabat &bull; Target Level 1–5: 140 – 1050</p>
+            </div>
+            <div class="mode-hs" id="hs-rendah">HS: 0</div>
+          </button>
+
+          <button class="mode-card" data-mode="sedang" type="button">
+            <div class="mode-info">
+              <h3>Sedang <span class="mode-badge badge-sedang">Seimbang</span></h3>
+              <p>Ritme menantang &bull; Target Level 1–5: 175 – 1225</p>
+            </div>
+            <div class="mode-hs" id="hs-sedang">HS: 0</div>
+          </button>
+
+          <button class="mode-card" data-mode="sulit" type="button">
+            <div class="mode-info">
+              <h3>Sulit <span class="mode-badge badge-sulit">Ekstrem</span></h3>
+              <p>Kecepatan tinggi &bull; Target Level 1–5: 210 – 1400</p>
+            </div>
+            <div class="mode-hs" id="hs-sulit">HS: 0</div>
+          </button>
+        </div>
+
+        <button id="btnBackFromModes" class="btn btn-ghost" type="button">Kembali ke Menu</button>
+      </div>
+    </section>
+
+    <!-- =====================================================
+         SCREEN 4: LOCAL LEADERBOARD
+         ===================================================== -->
+    <section id="screen-leaderboard" class="screen" aria-label="Papan Peringkat Lokal">
+      <div class="card card-wide">
+        <div class="lb-header">
+          <div>
+            <h2 class="section-title lb-title">Papan Peringkat Lokal</h2>
+            <p class="section-desc lb-desc">Rekor skor terbaik yang tersimpan di perangkat ini.</p>
+          </div>
+          <button id="btnClearLbPrompt" class="btn btn-danger-outline btn-sm" type="button">Hapus Data</button>
+        </div>
+
+        <!-- Inline Confirm Reset Banner -->
+        <div id="lbConfirmBox" class="confirm-banner" hidden>
+          <span>Yakin ingin menghapus seluruh riwayat skor lokal?</span>
+          <div class="confirm-actions">
+            <button id="btnConfirmClearLb" class="btn btn-danger btn-sm" type="button">Ya, Hapus</button>
+            <button id="btnCancelClearLb" class="btn btn-secondary btn-sm" type="button">Batal</button>
+          </div>
+        </div>
+
+        <!-- Filter Tabs -->
+        <div class="filter-tabs" role="tablist" aria-label="Filter Mode">
+          <button type="button" class="filter-tab active" data-lb-filter="all">Semua</button>
+          <button type="button" class="filter-tab" data-lb-filter="rendah">Rendah</button>
+          <button type="button" class="filter-tab" data-lb-filter="sedang">Sedang</button>
+          <button type="button" class="filter-tab" data-lb-filter="sulit">Sulit</button>
+        </div>
+
+        <div class="lb-table-wrap">
+          <table class="lb-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Player</th>
+                <th>Mode</th>
+                <th>Level</th>
+                <th>Skor</th>
+                <th>Tanggal</th>
+              </tr>
+            </thead>
+            <tbody id="lbTableBody"></tbody>
+          </table>
+          <div id="lbEmptyState" class="lb-empty" hidden>
+            Belum ada catatan skor untuk kategori ini. Ayo mulai bermain!
+          </div>
+        </div>
+
+        <button id="btnBackFromLb" class="btn btn-ghost" type="button">Kembali ke Menu</button>
+      </div>
+    </section>
+
+    <!-- =====================================================
+         SCREEN 5: SETTINGS
+         ===================================================== -->
+    <section id="screen-settings" class="screen" aria-label="Pengaturan">
+      <div class="card">
+        <h2 class="section-title">Setting</h2>
+        <p class="section-desc">Semua perubahan otomatis tersimpan di browser kamu.</p>
+
+        <div class="setting-list">
+          <div class="setting-item">
+            <div class="setting-row">
+              <span class="setting-label">Tema Tampilan</span>
+              <span class="setting-value" id="valTheme">Mode Gelap</span>
+            </div>
+            <div class="theme-toggle-group">
+              <button type="button" class="theme-opt" data-theme-opt="dark">Mode Gelap</button>
+              <button type="button" class="theme-opt" data-theme-opt="light">Mode Siang</button>
+            </div>
+          </div>
+
+          <div class="setting-item">
+            <div class="setting-row">
+              <span class="setting-label">Kecepatan Gerak Ular</span>
+              <span class="setting-value" id="valSpeed">5 — Normal</span>
+            </div>
+            <input id="rangeSpeed" class="slider" type="range" min="1" max="10" step="1" />
+          </div>
+
+          <div class="setting-item">
+            <div class="setting-row">
+              <span class="setting-label">Volume Backsound (BGM)</span>
+              <span class="setting-value" id="valBgm">45%</span>
+            </div>
+            <input id="rangeBgm" class="slider" type="range" min="0" max="100" step="1" />
+          </div>
+
+          <div class="setting-item">
+            <div class="setting-row">
+              <span class="setting-label">Volume Suara Makan</span>
+              <span class="setting-value" id="valEat">80%</span>
+            </div>
+            <input id="rangeEat" class="slider" type="range" min="0" max="100" step="1" />
+          </div>
+
+          <div class="setting-item">
+            <div class="setting-row">
+              <span class="setting-label">Volume Suara Ular Mati</span>
+              <span class="setting-value" id="valGameOver">80%</span>
+            </div>
+            <input id="rangeGameOver" class="slider" type="range" min="0" max="100" step="1" />
+          </div>
+        </div>
+
+        <button id="btnBackFromSettings" class="btn btn-primary" type="button">Simpan &amp; Kembali</button>
+      </div>
+    </section>
+
+    <!-- =====================================================
+         SCREEN 6: GAMEPLAY
+         ===================================================== -->
+    <section id="screen-game" class="screen" aria-label="Arena Permainan">
+      <div class="game-layout">
+        <!-- HUD -->
+        <header class="hud-panel">
+          <div class="hud-top">
+            <div class="hud-player">
+              <span id="hudPlayerName">Player</span>
+              <span class="hud-chip" id="hudMode">Mode: Rendah</span>
+              <span class="hud-chip accent" id="hudThemeName">Level 1: Hutan Zamrud</span>
+            </div>
+            <div class="hud-actions">
+              <button id="btnPause" class="btn btn-secondary btn-sm" type="button">Pause</button>
+              <button id="btnQuitGame" class="btn btn-ghost btn-sm" type="button">Menu</button>
+            </div>
+          </div>
+
+          <div class="hud-stats">
+            <div class="stat-box">
+              <span class="stat-label">Level</span>
+              <span class="stat-val" id="hudLevel">1 / 5</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">Skor / Target</span>
+              <span class="stat-val" id="hudScoreTarget">0 / 140</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">High Score</span>
+              <span class="stat-val" id="hudHighScore">0</span>
+            </div>
+            <div class="stat-box stat-gold">
+              <span class="stat-label">Makanan Emas</span>
+              <span class="stat-val" id="hudGoldTimer">Emas: 45d</span>
+            </div>
+          </div>
+
+          <div class="hud-bars">
+            <div class="bar-wrap">
+              <div class="bar-header">
+                <span>Progres Level</span>
+                <span id="hudProgressPct">0%</span>
+              </div>
+              <div class="bar-track">
+                <div id="hudLevelBar" class="bar-fill"></div>
+              </div>
+            </div>
+            <div class="bar-wrap">
+              <div class="bar-header">
+                <span>Waktu Makanan (5d)</span>
+                <span id="hudFoodSec">5.0d</span>
+              </div>
+              <div class="bar-track">
+                <div id="hudFoodBar" class="bar-fill food-timer"></div>
+              </div>
+            </div>
+          </div>
+        </header>
+
+        <!-- CANVAS STAGE + TOAST + OVERLAYS -->
+        <div id="canvasStage" class="canvas-stage">
+          <canvas id="gameCanvas"></canvas>
+
+          <!-- Golden food spawn toast -->
+          <div id="stageToast" class="stage-toast" aria-live="polite">
+            &#9733; Makanan Emas Muncul! (+70 Poin)
+          </div>
+
+          <!-- Level up color flash -->
+          <div id="levelFlash" class="level-flash"></div>
+
+          <!-- Overlay: Pause / Level Up / Game Over / Victory -->
+          <div id="stageOverlay" class="stage-overlay" role="dialog" aria-live="polite">
+            <div id="overlayBadge" class="overlay-badge">PAUSED</div>
+            <h2 id="overlayTitle" class="overlay-title">Permainan Dijeda</h2>
+            <p id="overlayDesc" class="overlay-desc">Tekan Lanjut atau tombol Space / P untuk meneruskan.</p>
+            <div id="overlayCountdown" class="overlay-countdown" hidden>3</div>
+            <div id="overlayActions" class="overlay-actions"></div>
+          </div>
+        </div>
+
+        <!-- TOUCH D-PAD & KEYBOARD HINT -->
+        <footer class="controls-footer">
+          <div class="dpad" aria-label="Kontrol Arah Sentuh">
+            <button type="button" class="dpad-btn dpad-up" data-dir="UP" aria-label="Atas">&#9650;</button>
+            <button type="button" class="dpad-btn dpad-left" data-dir="LEFT" aria-label="Kiri">&#9664;</button>
+            <button type="button" class="dpad-btn dpad-down" data-dir="DOWN" aria-label="Bawah">&#9660;</button>
+            <button type="button" class="dpad-btn dpad-right" data-dir="RIGHT" aria-label="Kanan">&#9654;</button>
+          </div>
+          <p class="kb-hint">Kontrol: Arrow Keys / WASD &bull; Pause: Space / P &bull; Sentuh: Swipe atau D-Pad</p>
+        </footer>
+      </div>
+    </section>
+
+  </main>
+
+  <script src="script.js"></script>
+</body>
+</html>
