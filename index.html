@@ -105,15 +105,6 @@
           <button id="btnClearLbPrompt" class="btn btn-danger-outline btn-sm" type="button">Hapus Data</button>
         </div>
 
-        <!-- Inline Confirm Reset Banner -->
-        <div id="lbConfirmBox" class="confirm-banner" hidden>
-          <span>Yakin ingin menghapus seluruh riwayat skor lokal?</span>
-          <div class="confirm-actions">
-            <button id="btnConfirmClearLb" class="btn btn-danger btn-sm" type="button">Ya, Hapus</button>
-            <button id="btnCancelClearLb" class="btn btn-secondary btn-sm" type="button">Batal</button>
-          </div>
-        </div>
-
         <!-- Filter Tabs -->
         <div class="filter-tabs" role="tablist" aria-label="Filter Mode">
           <button type="button" class="filter-tab active" data-lb-filter="all">Semua</button>
@@ -187,6 +178,20 @@
               <span class="setting-value" id="valEat">80%</span>
             </div>
             <input id="rangeEat" class="slider" type="range" min="0" max="100" step="1" />
+          </div>
+
+          <div class="setting-item">
+            <div class="setting-row">
+              <span class="setting-label">Akun Player</span>
+              <span class="setting-value" id="valUser"></span>
+            </div>
+            <input id="settingsUsernameInput" class="text-input" type="text" maxlength="18" placeholder="Username baru"
+              autocomplete="off" aria-label="Username baru" />
+            <div id="settingsUsernameMsg" class="input-error"></div>
+            <div class="account-actions">
+              <button id="btnSaveUsername" class="btn btn-secondary btn-sm" type="button">Ganti Username</button>
+              <button id="btnLogout" class="btn btn-danger-outline btn-sm" type="button">Keluar Game</button>
+            </div>
           </div>
 
           <div class="setting-item">

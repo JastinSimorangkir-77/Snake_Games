@@ -458,12 +458,14 @@
     hsSulit: document.getElementById('hs-sulit'),
 
     btnClearLbPrompt: document.getElementById('btnClearLbPrompt'),
-    lbConfirmBox: document.getElementById('lbConfirmBox'),
-    btnConfirmClearLb: document.getElementById('btnConfirmClearLb'),
-    btnCancelClearLb: document.getElementById('btnCancelClearLb'),
     lbTableBody: document.getElementById('lbTableBody'),
     lbEmptyState: document.getElementById('lbEmptyState'),
 
+    valUser: document.getElementById('valUser'),
+    settingsUsernameInput: document.getElementById('settingsUsernameInput'),
+    settingsUsernameMsg: document.getElementById('settingsUsernameMsg'),
+    btnSaveUsername: document.getElementById('btnSaveUsername'),
+    btnLogout: document.getElementById('btnLogout'),
     valTheme: document.getElementById('valTheme'),
     valSpeed: document.getElementById('valSpeed'),
     valBgm: document.getElementById('valBgm'),
@@ -650,7 +652,6 @@
         document.getElementById(`info-${k}`).textContent = `Target Lv.1: ${m.targets[0]} • Lv.${MAX_LEVEL}: ${m.targets[MAX_LEVEL - 1]} • Tembok: ${wallCountFor(k, 1)}–${wallCountFor(k, MAX_LEVEL)}`;
       });
     } else if (name === 'leaderboard') {
-      el.lbConfirmBox.hidden = true;
       renderLeaderboard();
     } else if (name === 'game') {
       resizeCanvas();
@@ -658,6 +659,9 @@
   }
 
   function syncSettingsUI() {
+    el.valUser.textContent = state.username;
+    el.settingsUsernameInput.value = state.username;
+    el.settingsUsernameMsg.textContent = '';
     el.rangeSpeed.value = state.settings.speed;
     el.valSpeed.textContent = `${state.settings.speed} — ${SPEED_LABELS[state.settings.speed] || 'Normal'}`;
 
@@ -1201,10 +1205,10 @@
         badge: 'PAUSED',
         badgeBg: 'rgba(56, 189, 248, 0.28)',
         title: 'Permainan Dijeda',
-        desc: 'Timer makanan & bintang emas ikut berhenti. Tekan Space / P untuk lanjut.',
+        desc: 'Timer makanan & bintang emas ikut berhenti. Mulai Ulang mengulang level ini dengan skor awal level.',
         buttons: [
           { label: 'Lanjut Bermain', primary: true, onClick: togglePause },
-          { label: 'Restart Mode', primary: false, onClick: () => startGame(state.mode) },
+          { label: 'Mulai Ulang', primary: false, onClick: restartCurrentLevel },
           { label: 'Kembali ke Menu', primary: false, onClick: quitToMenu }
         ]
       });
@@ -1214,6 +1218,25 @@
       state.lastFrameTime = performance.now();
       hideOverlay();
     }
+  }
+
+  function restartCurrentLevel() {
+    state.score = state.levelStartScore;
+    state.particles = [];
+    state.floatingTexts = [];
+    state.goldFood = null;
+    state.goldSpawnTimerMs = GOLD_SPAWN_INTERVAL_MS;
+
+    resetSnake();
+    spawnNormalFood(false);
+
+    state.status = 'playing';
+    state.tickAccumulator = 0;
+    state.lastFrameTime = performance.now();
+
+    el.btnPause.textContent = PAUSE_ICON;
+    hideOverlay();
+    updateHUD();
   }
 
   function triggerLevelUp() {
@@ -1607,23 +1630,58 @@
 
   el.btnClearLbPrompt.addEventListener('click', () => {
     audio.playClick();
-    el.lbConfirmBox.hidden = false;
-  });
-
-  el.btnCancelClearLb.addEventListener('click', () => {
-    audio.playClick();
-    el.lbConfirmBox.hidden = true;
-  });
-
-  el.btnConfirmClearLb.addEventListener('click', () => {
-    audio.playClick();
+    if (!window.confirm('Yakin ingin menghapus seluruh riwayat skor lokal?')) return;
     state.leaderboard = [];
     state.lastLeaderboardId = null;
     saveLeaderboard();
-    el.lbConfirmBox.hidden = true;
     renderLeaderboard();
   });
 
+  // Akun: ganti username & keluar game
+  function saveNewUsername() {
+    const val = el.settingsUsernameInput.value.trim();
+    el.settingsUsernameMsg.classList.toggle('ok', !!val);
+    if (!val) {
+      el.settingsUsernameMsg.textContent = 'Username tidak boleh kosong.';
+      el.settingsUsernameInput.focus();
+      return;
+    }
+    state.username = val;
+    localStorage.setItem(STORAGE_KEYS.USERNAME, val);
+    el.valUser.textContent = val;
+    el.menuGreeting.textContent = `Halo, ${val}!`;
+    el.settingsUsernameMsg.textContent = 'Username berhasil diganti.';
+  }
+
+  el.btnSaveUsername.addEventListener('click', () => {
+    audio.playClick();
+    saveNewUsername();
+  });
+
+  el.settingsUsernameInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') saveNewUsername();
+  });
+
+  el.btnLogout.addEventListener('click', () => {
+    audio.playClick();
+    if (!window.confirm('Keluar dari game dan tutup website?')) return;
+
+    saveSettings();
+    localStorage.removeItem(STORAGE_KEYS.USERNAME);
+    state.username = '';
+    state.status = 'idle';
+    audio.stopBgm();
+    el.usernameInput.value = '';
+    el.usernameError.textContent = '';
+
+    // Coba tutup tab/jendela website
+    window.close();
+
+    // Fallback jika browser memblokir window.close()
+    setTimeout(() => {
+      window.location.replace('about:blank');
+    }, 150);
+  });
   // Settings listeners
   document.querySelectorAll('[data-theme-opt]').forEach(btn => {
     btn.addEventListener('click', () => {

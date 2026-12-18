@@ -460,26 +460,6 @@ body {
   margin-bottom: 4px;
 }
 
-.confirm-banner {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 10px;
-  padding: 12px 14px;
-  margin-bottom: 14px;
-  border-radius: var(--radius-md);
-  background: rgba(239, 68, 68, 0.12);
-  border: 1px solid rgba(239, 68, 68, 0.35);
-  font-size: 0.86rem;
-  font-weight: 600;
-}
-
-.confirm-actions {
-  display: flex;
-  gap: 8px;
-}
-
 .filter-tabs {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
@@ -1068,4 +1048,20 @@ body.in-game .app-shell {
   .kb-hint {
     display: none;
   }
+}
+
+/* Akun player di Setting */
+.setting-item .text-input {
+  padding: 10px 12px;
+  font-size: 0.92rem;
+}
+
+.input-error.ok {
+  color: var(--accent);
+}
+
+.account-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
